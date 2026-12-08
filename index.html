@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sort It! — Learn to Sort Waste Right</title>
+<style>
+  :root{
+    --bg:#0c1a12; --bg2:#122619; --card:#182e20; --card2:#203d2a;
+    --ink:#f2f7f0; --muted:#a8bfa9; --line:#2c4a35;
+    --green:#2fd47c; --gold:#f2b705; --red:#ff5c7a;
+    --recycle:#2f80ed; --compost:#27ae60; --landfill:#7f8c8d; --ewaste:#f2994a;
+    --accent:#2fd47c; --accent2:#f2b705;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{min-height:100vh;display:flex;flex-direction:column;}
+  a{color:var(--accent2);}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;
+    font-weight:700;color:var(--ink);background:var(--card2);}
+  button:active{transform:scale(.97);}
+  .wrap{width:100%;max-width:920px;margin:0 auto;padding:0 14px 24px;}
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:20;background:rgba(12,26,18,.94);
+    border-bottom:1px solid var(--line);backdrop-filter:blur(6px);}
+  .hbar{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:10px;
+    padding:10px 14px;}
+  .logo{font-size:19px;font-weight:900;letter-spacing:.3px;white-space:nowrap;}
+  .logo b{color:var(--accent);}
+  .hstats{display:flex;gap:8px;margin-left:auto;align-items:center;}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:6px 11px;font-size:13px;font-weight:700;white-space:nowrap;}
+  .pill b{color:var(--gold);}
+  .pill .st{color:var(--accent);}
+  /* ---------- screens ---------- */
+  .screen{display:none;padding-top:18px;}
+  .screen.active{display:block;}
+  h1{font-size:30px;margin:6px 0 4px;line-height:1.12;}
+  h2{font-size:21px;margin:14px 0 8px;}
+  .sub{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 14px;}
+  .hero{background:linear-gradient(135deg,#123f2a,#1d5c33 55%,#14532d);
+    border:1px solid var(--line);border-radius:20px;padding:22px 20px;margin-bottom:14px;}
+  .hero .tag{display:inline-block;background:rgba(47,212,124,.16);color:var(--accent);
+    font-size:12px;font-weight:800;letter-spacing:1px;padding:5px 10px;border-radius:999px;
+    margin-bottom:10px;text-transform:uppercase;}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .btn-big{background:var(--accent);color:#06281b;font-size:17px;padding:14px 22px;}
+  .btn-purple{background:#2f80ed;font-size:16px;padding:13px 20px;}
+  .btn-ghost{background:var(--card);border:1px solid var(--line);font-size:15px;padding:12px 18px;}
+  .btn-wide{width:100%;padding:15px;font-size:17px;}
+  /* ---------- chute (falling item) ---------- */
+  .chute{position:relative;height:260px;background:var(--bg2);border:1px solid var(--line);
+    border-radius:18px;overflow:hidden;margin:10px 0 6px;}
+  .chute .lane{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.06);}
+  .chute .lane:nth-child(1){left:25%;} .chute .lane:nth-child(2){left:50%;}
+  .chute .lane:nth-child(3){left:75%;}
+  .chute .floor{position:absolute;left:0;right:0;bottom:0;height:8px;
+    background:repeating-linear-gradient(45deg,#ff5c7a 0 14px,#f2b705 14px 28px);opacity:.85;}
+  .itemcard{position:absolute;left:50%;top:0;width:190px;margin-left:-95px;
+    background:var(--card);border:2px solid var(--line);border-radius:16px;
+    padding:14px 12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);
+    will-change:transform;}
+  .itemcard .iemoji{font-size:52px;line-height:1.1;}
+  .itemcard .iname{font-size:18px;font-weight:800;margin-top:6px;line-height:1.2;}
+  .itemcard .ihint{font-size:12px;color:var(--muted);margin-top:4px;}
+  .timebar{height:10px;background:#0a140d;border-radius:99px;overflow:hidden;margin:0 0 12px;}
+  .timebar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));
+    width:100%;}
+  /* ---------- bins ---------- */
+  .bins{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  @media(min-width:640px){.bins{grid-template-columns:repeat(4,1fr);}}
+  .bin{border-radius:18px;padding:16px 10px;text-align:center;color:#fff;
+    border:3px solid transparent;transition:transform .1s, border-color .1s;}
+  .bin:hover{transform:translateY(-2px);}
+  .bin .bemoji{font-size:34px;line-height:1;}
+  .bin .bname{font-size:16px;font-weight:900;margin-top:6px;}
+  .bin .bkey{font-size:12px;opacity:.85;margin-top:2px;font-weight:700;}
+  .bin-recycle{background:#1d5fae;border-color:#2f80ed;}
+  .bin-compost{background:#1e7a45;border-color:#27ae60;}
+  .bin-landfill{background:#5d6d6e;border-color:#7f8c8d;}
+  .bin-ewaste{background:#b96a1e;border-color:#f2994a;}
+  .bin.flash-correct{border-color:#fff;box-shadow:0 0 0 3px var(--green);}
+  .bin.flash-wrong{border-color:#fff;box-shadow:0 0 0 3px var(--red);opacity:.75;}
+  /* ---------- feedback ---------- */
+  .feedback{border-radius:16px;padding:14px 16px;margin:12px 0 0;font-size:15px;
+    line-height:1.5;display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:#0f3d24;border:1px solid #1d7a52;}
+  .feedback.bad{background:#3d1520;border:1px solid #7a2a3d;}
+  .feedback b{font-size:16px;}
+  .feedback .tip{color:var(--muted);font-size:13.5px;margin-top:4px;}
+  /* ---------- level grid / lists ---------- */
+  .lvlgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+  @media(max-width:520px){.lvlgrid{grid-template-columns:repeat(4,1fr);}}
+  .lvl{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 6px;text-align:center;font-weight:800;font-size:17px;}
+  .lvl small{display:block;font-size:12px;color:var(--gold);margin-top:4px;font-weight:700;}
+  .lvl.locked{opacity:.38;}
+  .lvl .lvltag{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:13px 16px;
+    border-top:1px solid var(--line);font-size:15px;align-items:center;}
+  .row:first-child{border-top:none;}
+  .row .rname{font-weight:700;}
+  .row .rsub{color:var(--muted);font-size:13px;}
+  .badge{background:#2f80ed;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;}
+  .badge.gold{background:var(--gold);color:#3a2a00;}
+  .badge.green{background:#1d7a52;}
+  .badge.dim{background:#2c2850;color:var(--muted);}
+  .factbox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+    border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.55;margin:12px 0;}
+  .factbox b{color:var(--accent);}
+  .factbox .src{color:var(--muted);font-size:12.5px;}
+  .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 8px;text-align:center;}
+  .stat .num{font-size:24px;font-weight:900;color:var(--gold);}
+  .stat .lbl{font-size:12px;color:var(--muted);margin-top:2px;font-weight:700;}
+  /* ---------- footer / toast ---------- */
+  footer{margin-top:auto;padding:18px 14px 26px;text-align:center;color:var(--muted);
+    font-size:12.5px;line-height:1.6;}
+  .note{font-size:13px;color:var(--muted);line-height:1.5;}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+    background:#1d7a52;color:#fff;font-weight:800;font-size:15px;padding:13px 20px;
+    border-radius:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:50;
+    max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .hidden{display:none !important;}
+  @media(max-width:560px){
+    .logo{font-size:15px;}
+    .hbar{gap:6px;padding:8px 10px;}
+    .pill{padding:5px 8px;font-size:12px;}
+    .streakpill{display:none;}
+    h1{font-size:24px;}
+    .chute{height:230px;}
+    .itemcard{width:170px;margin-left:-85px;}
+    .itemcard .iemoji{font-size:44px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo">SORT IT! <b>♻️</b></div>
+    <div class="hstats">
+      <div class="pill">⭐ <b id="hScore">0</b></div>
+      <div class="pill streakpill">🔥 <span class="st" id="hStreak">0</span></div>
+      <div class="pill">🎯 <span class="st" id="hAcc">—</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ MENU ============ -->
+  <section id="screen-menu" class="screen active">
+    <div class="hero">
+      <div class="tag">Arbiter Hacks V1 · Theme Track: Rethinking Waste</div>
+      <h1>Can you sort waste right — before it hits the floor?</h1>
+      <p class="sub">Items drop down the chute. Tap the right bin: Recycle, Compost, Landfill or E-waste. Sort fast, keep your streak alive, and learn the rules that keep good recycling out of the trash — and trash out of the recycling.</p>
+      <div class="btnrow">
+        <button class="btn-big" id="btnPlay" type="button">▶ Play</button>
+        <button class="btn-purple" id="btnDaily" type="button">📅 Daily Challenge</button>
+        <button class="btn-ghost" id="btnLevels" type="button">Levels</button>
+      </div>
+    </div>
+    <div class="statgrid">
+      <div class="stat"><div class="num" id="statSorted">0</div><div class="lbl">ITEMS SORTED</div></div>
+      <div class="stat"><div class="num" id="statAcc">—</div><div class="lbl">CORRECT-SORT RATE</div></div>
+      <div class="stat"><div class="num" id="statBest">0</div><div class="lbl">BEST STREAK</div></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn-ghost" id="btnBoard" type="button">🏆 Leaderboard</button>
+      <button class="btn-ghost" id="btnAch" type="button">🎖 Achievements <span id="achCount"></span></button>
+      <button class="btn-ghost" id="btnWhy" type="button">🌍 Why It Matters</button>
+    </div>
+    <p class="note" style="margin-top:16px">How to play: each level has 10 items. Tap a bin (or press 1–4) before the item hits the floor. Correct sort: +100 points plus a streak bonus. Wrong sort or timeout: lose a heart — 3 hearts per level. Get 6+ right to unlock the next level; 8+ for 2 stars, all 10 for 3 stars. Bin rules follow standard curbside guidance; local rules vary, so check your council.</p>
+  </section>
+
+  <!-- ============ LEVELS ============ -->
+  <section id="screen-levels" class="screen">
+    <h1>Levels</h1>
+    <p class="sub">10 items per level, 3 hearts. Get 6+ right to unlock the next one. Higher levels drop faster and throw trickier items at you.</p>
+    <div class="lvlgrid" id="lvlGrid"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnLevelsBack" type="button">← Back</button></div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 id="roundTitle" style="margin:0">Level 1 · Item 1/10</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span id="livesBox" style="font-size:19px;letter-spacing:2px;">❤️❤️❤️</span>
+        <button class="btn-ghost" id="btnQuit" type="button" style="padding:8px 13px;">✕ Quit</button>
+      </div>
+    </div>
+    <p class="sub" id="pickHint">Sort it before it hits the floor!</p>
+    <div class="chute" id="chute">
+      <div class="lane"></div><div class="lane"></div><div class="lane"></div>
+      <div class="itemcard" id="itemCard">
+        <div class="iemoji" id="itemEmoji">📦</div>
+        <div class="iname" id="itemName">Cardboard box</div>
+        <div class="ihint" id="itemHint">Which bin?</div>
+      </div>
+      <div class="floor"></div>
+    </div>
+    <div class="timebar"><i id="timeBar"></i></div>
+    <div class="bins">
+      <button class="bin bin-recycle" id="bin-recycle" type="button"><div class="bemoji">♻️</div><div class="bname">Recycle</div><div class="bkey">press 1</div></button>
+      <button class="bin bin-compost" id="bin-compost" type="button"><div class="bemoji">🌱</div><div class="bname">Compost</div><div class="bkey">press 2</div></button>
+      <button class="bin bin-landfill" id="bin-landfill" type="button"><div class="bemoji">🗑️</div><div class="bname">Landfill</div><div class="bkey">press 3</div></button>
+      <button class="bin bin-ewaste" id="bin-ewaste" type="button"><div class="bemoji">🔌</div><div class="bname">E-waste</div><div class="bkey">press 4</div></button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section id="screen-leaderboard" class="screen">
+    <h1>🏆 Leaderboard</h1>
+    <p class="sub">Your best level scores, saved on this device.</p>
+    <h2>All-time</h2>
+    <div class="list" id="boardAll"></div>
+    <h2>Today's daily challenge</h2>
+    <div class="list" id="boardDaily"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnBoardBack" type="button">← Back</button></div>
+  </section>
+
+  <!-- ============ ACHIEVEMENTS ============ -->
+  <section id="screen-achievements" class="screen">
+    <h1>🎖 Achievements</h1>
+    <p class="sub">Unlocked on this device.</p>
+    <div class="list" id="achList"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnAchBack" type="button">← Back</button></div>
+  </section>
+
+  <!-- ============ WHY IT MATTERS ============ -->
+  <section id="screen-why" class="screen">
+    <h1>🌍 Why It Matters</h1>
+    <p class="sub">The waste problem Sort It! is built to tackle — and how we measure whether it works.</p>
+    <div class="factbox">
+      <b>The problem.</b> Most household waste is sorted wrong. When recyclables land in the trash, valuable material is buried. When trash lands in the recycling, whole truckloads get rejected and landfilled anyway. Only about 9% of all plastic ever made has been recycled. Food rotting in landfills makes methane, a greenhouse gas far stronger than CO₂. And e-waste — the fastest-growing waste stream on Earth — leaks toxins when it is dumped.
+      <div class="src">Sources: Geyer et al., Science Advances (2017); UN Global E-waste Monitor; US EPA.</div>
+    </div>
+    <div class="factbox">
+      <b>What Sort It! does.</b> People usually want to sort correctly — they just don't know which bin takes a greasy pizza box, a dead battery, or a coffee cup. Sort It! teaches the rules by doing: fast, memorable sorting with instant feedback and a one-line reason for every item, so the rule sticks.
+    </div>
+    <div class="factbox">
+      <b>How success is measured.</b> The game's headline metric is the <b>correct-sort rate</b> — the share of items a player puts in the right bin. It is shown on the menu and after every level. The goal is a correct-sort rate above 90%: at that level, sorting habits actually keep material out of landfill instead of contaminating the recycling stream. A second measure is retention: players who return for the daily challenge keep practising, and practice is what turns a game's lesson into a household habit.
+    </div>
+    <h2>One fact per level</h2>
+    <div class="list" id="factList"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnWhyBack" type="button">← Back</button></div>
+  </section>
+
+</div>
+
+<footer>
+  Built for Arbiter Hacks V1 · Theme Track: Rethinking Waste · Sort It! — a game about sorting waste right.<br>
+  Bin rules follow standard curbside guidance; local rules vary — check your council. Facts cited on the Why It Matters screen.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   SORT IT! — a waste-sorting arcade game
+   Theme Track: Rethinking Waste, Arbiter Hacks V1 (Devpost), Dec 2026
+   Single self-contained file. No build step. No external assets.
+   No network needed — all items, facts and logic are in this file.
+   ===================================================================== */
+
+/* ---------- config ---------- */
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+const LEVELS = 10, ITEMS_PER_LEVEL = 10, LIVES_PER_LEVEL = 3;
+const FALL_MS = (level) => DEMO ? 1200 : Math.max(4500, 8000 - (level - 1) * 390);
+const FEEDBACK_MS = DEMO ? 400 : 1100;
+
+/* ---------- bins ---------- */
+const BINS = {
+  recycle: { name: "Recycle", emoji: "♻️" },
+  compost: { name: "Compost", emoji: "🌱" },
+  landfill: { name: "Landfill", emoji: "🗑️" },
+  ewaste:  { name: "E-waste",  emoji: "🔌" },
+};
+const BIN_ORDER = ["recycle", "compost", "landfill", "ewaste"];
+
+/* ---------- items ----------
+   bin: recycle | compost | landfill | ewaste
+   tier: 1 = obvious, 2 = needs thought, 3 = tricky (the ones people get wrong)
+   Bin calls follow standard curbside guidance (US/EU); local rules vary. */
+const ITEMS = [
+  // --- Recycle ---
+  { name:"Aluminium can", emoji:"🥫", bin:"recycle", tier:1, tip:"Aluminium can be recycled forever without losing quality." },
+  { name:"Glass bottle", emoji:"🍾", bin:"recycle", tier:1, tip:"Glass is 100% recyclable and never wears out." },
+  { name:"Cardboard box", emoji:"📦", bin:"recycle", tier:1, tip:"Flatten boxes so more fit in the truck." },
+  { name:"Newspaper", emoji:"📰", bin:"recycle", tier:1, tip:"Paper fibres can be recycled 5–7 times." },
+  { name:"Tin can", emoji:"🥫", bin:"recycle", tier:1, tip:"Rinse cans first — food residue contaminates the load." },
+  { name:"Plastic water bottle", emoji:"🧴", bin:"recycle", tier:2, tip:"Empty it first, then recycle." },
+  { name:"Cereal box", emoji:"🥣", bin:"recycle", tier:2, tip:"The box recycles — tear off the plastic liner, it doesn't." },
+  { name:"Magazine", emoji:"📖", bin:"recycle", tier:2, tip:"Glossy paper recycles fine — staples and all." },
+  { name:"Milk jug", emoji:"🥛", bin:"recycle", tier:2, tip:"Rinse it out so it doesn't smell up the recycling." },
+  { name:"Clean pizza box", emoji:"🍕", bin:"recycle", tier:3, tip:"Clean cardboard recycles. Greasy cardboard doesn't — that's the trap." },
+  // --- Compost ---
+  { name:"Banana peel", emoji:"🍌", bin:"compost", tier:1, tip:"Peels break down into rich soil in weeks." },
+  { name:"Apple core", emoji:"🍎", bin:"compost", tier:1, tip:"Fruit scraps are compost gold." },
+  { name:"Carrot tops", emoji:"🥕", bin:"compost", tier:1, tip:"Veggie scraps make great compost — or stock!" },
+  { name:"Lettuce leaves", emoji:"🥬", bin:"compost", tier:1, tip:"Wilted greens belong in compost, not the bin." },
+  { name:"Eggshells", emoji:"🥚", bin:"compost", tier:2, tip:"Crushed shells add calcium to compost." },
+  { name:"Coffee grounds", emoji:"☕", bin:"compost", tier:2, tip:"Coffee grounds are nitrogen-rich compost." },
+  { name:"Bread crusts", emoji:"🍞", bin:"compost", tier:2, tip:"Stale bread composts fast." },
+  { name:"Tea bag", emoji:"🫖", bin:"compost", tier:2, tip:"Plastic-free tea bags compost. Check the label." },
+  { name:"Yard leaves", emoji:"🍂", bin:"compost", tier:2, tip:"Leaves are 'brown' compost material." },
+  { name:"Avocado pit", emoji:"🥑", bin:"compost", tier:3, tip:"It composts — just slowly. Chop it first." },
+  // --- Landfill ---
+  { name:"Chip bag", emoji:"🥔", bin:"landfill", tier:1, tip:"Foil-lined bags can't be recycled curbside." },
+  { name:"Candy wrapper", emoji:"🍬", bin:"landfill", tier:1, tip:"Mixed-material wrappers go to landfill." },
+  { name:"Used tissue", emoji:"🤧", bin:"landfill", tier:1, tip:"Tissues are too weak to recycle — landfill." },
+  { name:"Styrofoam cup", emoji:"🥤", bin:"landfill", tier:1, tip:"Polystyrene foam is rarely recycled — landfill." },
+  { name:"Plastic wrap", emoji:"🧻", bin:"landfill", tier:2, tip:"Film plastic tangles sorting machines — landfill." },
+  { name:"Broken mirror", emoji:"🪞", bin:"landfill", tier:2, tip:"Mirror glass isn't recyclable like bottle glass." },
+  { name:"Disposable coffee cup", emoji:"☕", bin:"landfill", tier:2, tip:"The plastic lining makes cups landfill waste." },
+  { name:"Greasy pizza box", emoji:"🍕", bin:"landfill", tier:3, tip:"Grease ruins recycling — one greasy box can get a whole batch rejected." },
+  { name:"Plastic shopping bag", emoji:"🛍️", bin:"landfill", tier:3, tip:"Bags jam sorting machines. Take them to a store drop-off, not the curb bin." },
+  { name:"Juice pouch", emoji:"🧃", bin:"landfill", tier:3, tip:"Foil-plastic pouches can't be separated — landfill." },
+  // --- E-waste ---
+  { name:"Old phone", emoji:"📱", bin:"ewaste", tier:1, tip:"Phones hold gold, copper and rare metals — recycle them." },
+  { name:"Dead battery", emoji:"🔋", bin:"ewaste", tier:1, tip:"Batteries can start fires in trucks and landfills. Never bin them." },
+  { name:"Old charger", emoji:"🔌", bin:"ewaste", tier:1, tip:"Cables contain copper — e-waste recycling recovers it." },
+  { name:"Broken headphones", emoji:"🎧", bin:"ewaste", tier:1, tip:"Small electronics are e-waste, even the tiny ones." },
+  { name:"Old laptop", emoji:"💻", bin:"ewaste", tier:2, tip:"One laptop holds metals worth recovering — and toxins worth keeping out of soil." },
+  { name:"Old TV remote", emoji:"📺", bin:"ewaste", tier:2, tip:"Remotes are e-waste — and take the batteries out first." },
+  { name:"Old tablet", emoji:"📱", bin:"ewaste", tier:2, tip:"Screens and batteries need specialist recycling." },
+  { name:"Printer cartridge", emoji:"🖨️", bin:"ewaste", tier:2, tip:"Cartridges are e-waste — many makers take them back free." },
+  { name:"CFL light bulb", emoji:"💡", bin:"ewaste", tier:3, tip:"CFLs contain mercury — e-waste only, never the bin." },
+  { name:"Old smartwatch", emoji:"⌚", bin:"ewaste", tier:3, tip:"Tiny gadgets, real e-waste." },
+];
+
+/* ---------- one verified fact per level ----------
+   Every figure below was verified against a published source, Dec 8 2026. */
+const LEVEL_FACTS = [
+  { fact:"Recycling one aluminium can saves enough energy to run a TV for 3 hours.", src:"US EPA / Reynolds Metal Co." },
+  { fact:"Only about 9% of all plastic ever made has been recycled.", src:"Geyer et al., Science Advances (2017)" },
+  { fact:"Recycling one ton of paper saves about 17 trees.", src:"US EPA" },
+  { fact:"Food rotting in a landfill makes methane, a greenhouse gas far stronger than CO₂. Composting stops it.", src:"US EPA / IPCC" },
+  { fact:"E-waste is the fastest-growing waste stream in the world.", src:"UN Global E-waste Monitor" },
+  { fact:"Recycling aluminium uses 95% less energy than making it from scratch.", src:"Aluminum Association" },
+  { fact:"A single lithium battery tossed in the trash can spark a fire in a truck or landfill.", src:"US EPA" },
+  { fact:"Glass is 100% recyclable and can be recycled endlessly without losing quality.", src:"Glass Packaging Institute" },
+  { fact:"The average person in the US throws away about 5 pounds of trash a day.", src:"US EPA" },
+  { fact:"A plastic bag can take hundreds of years to break down in the environment.", src:"UNEP" },
+];
+
+const ACHIEVEMENTS = [
+  { id:"first-sort", name:"First Sort",     desc:"Sort your first item correctly.", cond:s=>s.correctTotal>=1 },
+  { id:"streak5",    name:"Hot Streak",     desc:"Sort 5 in a row correctly.", cond:s=>s.bestStreak>=5 },
+  { id:"streak10",   name:"On Fire",        desc:"Sort 10 in a row correctly.", cond:s=>s.bestStreak>=10 },
+  { id:"perfect",    name:"Perfect Level",  desc:"Sort all 10 items right in a level.", cond:s=>s.perfectLevels>=1 },
+  { id:"tricky5",    name:"Tricky Master",  desc:"Sort 5 tricky (hard) items correctly.", cond:s=>s.trickyCorrect>=5 },
+  { id:"grinder",    name:"Grinder",        desc:"Sort 50 items correctly.", cond:s=>s.correctTotal>=50 },
+  { id:"four-fig",   name:"Four Figures",   desc:"Reach 1,000 total points.", cond:s=>s.score>=1000 },
+  { id:"daily",      name:"Daily Sorter",   desc:"Finish a daily challenge.", cond:s=>s.dailyDone>=1 },
+  { id:"eco-hero",   name:"Eco Hero",       desc:"Complete Level 10.", cond:s=>s.completed10>=1 },
+];
+
+/* ---------- utils ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- save ---------- */
+const SAVE_KEY = "sortit-save-v1";
+let S = load();
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    if(d) return Object.assign(defaultSave(), d);
+  }catch(e){}
+  return defaultSave();
+}
+function defaultSave(){
+  return { score:0, streak:0, bestStreak:0, sortedTotal:0, correctTotal:0,
+    stars:{}, unlocked:1, perfectLevels:0, trickyCorrect:0, dailyDone:0,
+    completed10:0, plays:{}, ach:{}, scores:[], dailyScores:{} };
+}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function accRate(){
+  return S.sortedTotal ? Math.round(S.correctTotal / S.sortedTotal * 100) : null;
+}
+
+/* ---------- game state ---------- */
+let G = null; // current session
+let rafId = null, dropStart = 0, dropDur = 0, feedbackTimer = null;
+
+function levelPool(level){
+  const maxTier = level <= 2 ? 1 : level <= 5 ? 2 : 3;
+  return ITEMS.filter(it => it.tier <= maxTier);
+}
+function pickLevelItems(level, mode){
+  const plays = (S.plays[level] || 0);
+  const seed = hashStr(mode + "-" + (mode === "daily" ? todayStr() : ("L" + level + "-p" + plays)));
+  const pool = levelPool(level);
+  const rng = mulberry32(seed);
+  // 10 items, no repeats within a level; guarantee >=2 tricky items at L6+
+  let chosen = shuffle(pool, rng).slice(0, ITEMS_PER_LEVEL);
+  if(level >= 6){
+    const tricky = pool.filter(it => it.tier === 3);
+    const haveTricky = chosen.filter(it => it.tier === 3).length;
+    if(haveTricky < 2 && tricky.length){
+      const need = 2 - haveTricky;
+      const add = shuffle(tricky, mulberry32(seed + 99)).filter(t => !chosen.includes(t)).slice(0, need);
+      for(let i = 0; i < add.length; i++){
+        // replace a non-tricky item
+        const idx = chosen.findIndex(it => it.tier !== 3);
+        if(idx >= 0) chosen[idx] = add[i];
+      }
+    }
+  }
+  return chosen;
+}
+
+function newSession(mode, level){
+  return { mode, level, idx:0, correct:0, lives:LIVES_PER_LEVEL,
+    levelScore:0, items: pickLevelItems(level, mode), current:null,
+    resolved:false, over:false };
+}
+
+/* ---------- screens ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+function refreshHeader(){
+  $("hScore").textContent = S.score.toLocaleString();
+  $("hStreak").textContent = S.streak;
+  const a = accRate();
+  $("hAcc").textContent = a == null ? "—" : a + "%";
+  const n = ACHIEVEMENTS.filter(x=>S.ach[x.id]).length;
+  $("achCount").textContent = "("+n+"/"+ACHIEVEMENTS.length+")";
+  $("statSorted").textContent = S.sortedTotal;
+  $("statAcc").textContent = a == null ? "—" : a + "%";
+  $("statBest").textContent = S.bestStreak;
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- levels ---------- */
+function renderLevels(){
+  const g = $("lvlGrid"); g.innerHTML = "";
+  for(let n=1;n<=LEVELS;n++){
+    const locked = n > S.unlocked;
+    const stars = S.stars[n]||0;
+    const b = document.createElement("button");
+    b.className = "lvl"+(locked?" locked":"");
+    b.type = "button";
+    b.innerHTML = "L"+n + "<small>" + ("★".repeat(stars) + "☆".repeat(3-stars)) + "</small>"
+      + '<span class="lvltag">'+(locked?"Locked":(n<=2?"Easy":n<=5?"Getting tricky":"Tricky!"))+"</span>";
+    if(!locked) b.onclick = ()=>startLevel(n, "campaign");
+    g.appendChild(b);
+  }
+}
+
+/* ---------- round flow ---------- */
+function startLevel(level, mode){
+  S.plays[level] = (S.plays[level] || 0) + 1;
+  save();
+  G = newSession(mode, level);
+  $("feedback").classList.remove("show");
+  show("screen-game");
+  nextItem();
+}
+function nextItem(){
+  if(!G || G.over) return;
+  if(G.idx >= ITEMS_PER_LEVEL){ finishLevel(); return; }
+  if(G.lives <= 0){ finishLevel(true); return; }
+  const it = G.items[G.idx];
+  G.current = it; G.resolved = false;
+  const modeLabel = G.mode === "daily" ? "Daily" : "Level " + G.level;
+  $("roundTitle").textContent = modeLabel + " · Item " + (G.idx + 1) + "/" + ITEMS_PER_LEVEL;
+  $("pickHint").textContent = "Sort it before it hits the floor!";
+  $("livesBox").textContent = "❤️".repeat(G.lives) + "🖤".repeat(LIVES_PER_LEVEL - G.lives);
+  $("feedback").classList.remove("show");
+  $("itemEmoji").textContent = it.emoji;
+  $("itemName").textContent = it.name;
+  $("itemHint").textContent = "Which bin?";
+  document.querySelectorAll(".bin").forEach(b=>b.classList.remove("flash-correct","flash-wrong"));
+  // reset card position and start the fall
+  const card = $("itemCard");
+  card.style.transform = "translateY(0px)";
+  dropDur = FALL_MS(G.level);
+  dropStart = performance.now();
+  cancelAnimationFrame(rafId);
+  const chuteH = $("chute").clientHeight;
+  const cardH = card.offsetHeight;
+  const maxY = Math.max(0, chuteH - cardH - 8);
+  const step = (now)=>{
+    if(!G || G.resolved) return;
+    const el = now - dropStart;
+    const frac = Math.min(1, el / dropDur);
+    card.style.transform = "translateY(" + (frac * maxY) + "px)";
+    $("timeBar").style.width = ((1 - frac) * 100) + "%";
+    if(frac >= 1){ onTimeout(); return; }
+    rafId = requestAnimationFrame(step);
+  };
+  rafId = requestAnimationFrame(step);
+}
+function stopFall(){ cancelAnimationFrame(rafId); rafId = null; }
+
+function sortBin(binId){
+  if(!G || G.over || G.resolved || !G.current) return;
+  const it = G.current;
+  G.resolved = true;
+  stopFall();
+  const correct = (binId === it.bin);
+  const timeLeftFrac = Math.max(0, 1 - (performance.now() - dropStart) / dropDur);
+  if(correct){
+    const pts = 100 + Math.min(50, Math.round(timeLeftFrac * 50)) + S.streak * 10;
+    S.score += pts; S.correctTotal += 1; S.streak += 1;
+    S.bestStreak = Math.max(S.bestStreak, S.streak);
+    G.correct += 1; G.levelScore += pts;
+    if(it.tier === 3) S.trickyCorrect += 1;
+    const b = $("bin-" + binId);
+    if(b) b.classList.add("flash-correct");
+    showFeedback(true, "+" + pts + " pts — " + it.name + " goes in " + BINS[it.bin].name + " " + BINS[it.bin].emoji, it.tip);
+  } else {
+    S.streak = 0; G.lives -= 1;
+    const b = $("bin-" + binId);
+    if(b) b.classList.add("flash-wrong");
+    const right = $("bin-" + it.bin);
+    if(right) right.classList.add("flash-correct");
+    showFeedback(false, "Wrong bin — " + it.name + " goes in " + BINS[it.bin].name + " " + BINS[it.bin].emoji, it.tip);
+  }
+  S.sortedTotal += 1;
+  checkAchievements(); save(); refreshHeader();
+  feedbackTimer = setTimeout(()=>{
+    G.idx += 1;
+    nextItem();
+  }, FEEDBACK_MS);
+}
+function onTimeout(){
+  if(!G || G.over || G.resolved || !G.current) return;
+  const it = G.current;
+  G.resolved = true;
+  S.streak = 0; G.lives -= 1; S.sortedTotal += 1;
+  showFeedback(false, "Too slow! " + it.name + " hit the floor — it goes in " + BINS[it.bin].name + " " + BINS[it.bin].emoji, it.tip);
+  const right = $("bin-" + it.bin);
+  if(right) right.classList.add("flash-correct");
+  checkAchievements(); save(); refreshHeader();
+  feedbackTimer = setTimeout(()=>{
+    G.idx += 1;
+    nextItem();
+  }, FEEDBACK_MS);
+}
+function showFeedback(good, headline, tip){
+  const f = $("feedback");
+  f.className = "feedback show " + (good ? "good" : "bad");
+  f.innerHTML = "<b>" + (good ? "✅ Correct!" : "❌ Missed") + "</b> " + esc(headline)
+    + '<div class="tip">💡 ' + esc(tip) + "</div>";
+  $("livesBox").textContent = "❤️".repeat(Math.max(0, G.lives)) + "🖤".repeat(LIVES_PER_LEVEL - Math.max(0, G.lives));
+  $("pickHint").textContent = good ? "Nice! Next item coming…" : "Ouch. Next item coming…";
+}
+
+function finishLevel(failedEarly){
+  if(!G) return;
+  G.over = true; stopFall();
+  const stars = G.correct >= 10 ? 3 : G.correct >= 8 ? 2 : G.correct >= 6 ? 1 : 0;
+  const passed = stars >= 1;
+  if(G.mode === "campaign"){
+    if(stars > (S.stars[G.level] || 0)) S.stars[G.level] = stars;
+    if(passed && G.level >= S.unlocked && G.level < LEVELS) S.unlocked = G.level + 1;
+    if(G.correct === ITEMS_PER_LEVEL) S.perfectLevels += 1;
+    if(G.level === LEVELS && passed) S.completed10 += 1;
+    S.scores.push({ name:"You", score:G.levelScore, level:G.level, correct:G.correct, when:Date.now() });
+    S.scores.sort((a,b)=>b.score-a.score);
+    S.scores = S.scores.slice(0,10);
+  } else {
+    S.dailyDone += 1;
+    const key = todayStr();
+    const arr = S.dailyScores[key] || [];
+    arr.push({ name:"You", score:G.levelScore, correct:G.correct, when:Date.now() });
+    arr.sort((a,b)=>b.score-a.score);
+    S.dailyScores[key] = arr.slice(0,10);
+  }
+  checkAchievements(); save(); refreshHeader();
+  const fact = LEVEL_FACTS[G.level - 1];
+  show("screen-game");
+  $("roundTitle").textContent = (G.mode === "daily" ? "Daily Challenge" : "Level " + G.level) + (passed ? " complete!" : " — try again");
+  $("pickHint").textContent = "";
+  $("chute").style.display = "none";
+  document.querySelector(".timebar").style.display = "none";
+  document.querySelector(".bins").style.display = "none";
+  const f = $("feedback");
+  f.className = "feedback show " + (passed ? "good" : "bad");
+  f.innerHTML =
+    '<div style="text-align:center"><div style="font-size:30px;font-weight:900;">'
+    + ("★".repeat(stars) + "☆".repeat(3 - stars)) + "</div>"
+    + "<div><b>" + G.correct + " / " + ITEMS_PER_LEVEL + " sorted right</b> · "
+    + "correct-sort rate this level: <b>" + Math.round(G.correct / Math.max(1, G.idx) * 100) + "%</b></div>"
+    + '<div style="font-size:20px;font-weight:800;color:var(--gold);margin-top:6px;">+' + G.levelScore + " points</div>"
+    + '<div class="tip" style="margin-top:10px;text-align:left;">💡 <b>Did you know?</b> ' + esc(fact.fact)
+    + ' <span style="color:var(--muted)">(' + esc(fact.src) + ")</span></div>"
+    + '<div class="btnrow" style="justify-content:center;margin-top:14px">'
+    + (G.mode === "campaign" && passed && G.level < LEVELS
+      ? '<button class="btn-big" id="btnNextLevel" type="button">Next level →</button>' : "")
+    + '<button class="btn-purple" id="btnReplay" type="button">↻ Play again</button>'
+    + '<button class="btn-ghost" id="btnToMenu2" type="button">Menu</button></div></div>';
+  const nl = $("btnNextLevel"); if(nl) nl.onclick = ()=>{ resetGameScreen(); startLevel(G.level + 1, "campaign"); };
+  $("btnReplay").onclick = ()=>{ resetGameScreen(); startLevel(G.level, G.mode); };
+  $("btnToMenu2").onclick = ()=>{ resetGameScreen(); show("screen-menu"); };
+}
+function resetGameScreen(){
+  $("chute").style.display = "";
+  document.querySelector(".timebar").style.display = "";
+  document.querySelector(".bins").style.display = "";
+  $("itemCard").style.transform = "translateY(0px)";
+}
+
+/* ---------- achievements ---------- */
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!S.ach[a.id] && a.cond(S)){
+      S.ach[a.id] = Date.now();
+      toast("🎖 Achievement unlocked: " + a.name + "!");
+    }
+  });
+}
+function renderAchievements(){
+  const box = $("achList"); box.innerHTML = "";
+  ACHIEVEMENTS.forEach(a=>{
+    const un = !!S.ach[a.id];
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<div><div class="rname">'+(un?"🎖 ":"🔒 ")+esc(a.name)+'</div>'
+      +'<div class="rsub">'+esc(a.desc)+'</div></div>'
+      +'<span class="badge '+(un?"gold":"dim")+'">'+(un?"Unlocked":"Locked")+'</span>';
+    box.appendChild(row);
+  });
+}
+
+/* ---------- leaderboard ---------- */
+function renderLeaderboard(){
+  const all = $("boardAll");
+  all.innerHTML = S.scores.length ? S.scores.map((s,i)=>
+    '<div class="row"><div><div class="rname">#'+(i+1)+' '+esc(s.name)+'</div>'
+    +'<div class="rsub">Level '+s.level+' · '+s.correct+'/10 correct · '+new Date(s.when).toLocaleDateString()+'</div></div>'
+    +'<b>'+s.score.toLocaleString()+' pts</b></div>').join("")
+    : '<div class="row"><div class="rsub">No scores yet — play a level!</div></div>';
+  const dl = $("boardDaily");
+  const arr = S.dailyScores[todayStr()]||[];
+  dl.innerHTML = arr.length ? arr.map((s,i)=>
+    '<div class="row"><div><div class="rname">#'+(i+1)+' '+esc(s.name)+'</div>'
+    +'<div class="rsub">Daily challenge · '+s.correct+'/10 correct · '+todayStr()+'</div></div>'
+    +'<b>'+s.score.toLocaleString()+' pts</b></div>').join("")
+    : '<div class="row"><div class="rsub">No daily scores yet today — take the Daily Challenge!</div></div>';
+}
+
+/* ---------- why it matters ---------- */
+function renderFacts(){
+  const box = $("factList"); box.innerHTML = "";
+  LEVEL_FACTS.forEach((f,i)=>{
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<div><div class="rname">Level '+(i+1)+'</div>'
+      +'<div class="rsub">'+esc(f.fact)+'</div></div>'
+      +'<span class="badge dim">'+esc(f.src)+'</span>';
+    box.appendChild(row);
+  });
+}
+
+/* ---------- navigation ---------- */
+$("btnPlay").onclick = ()=>{ renderLevels(); show("screen-levels"); };
+$("btnLevels").onclick = ()=>{ renderLevels(); show("screen-levels"); };
+$("btnDaily").onclick = ()=>startLevel(1, "daily");
+$("btnBoard").onclick = ()=>{ renderLeaderboard(); show("screen-leaderboard"); };
+$("btnAch").onclick = ()=>{ renderAchievements(); show("screen-achievements"); };
+$("btnWhy").onclick = ()=>{ renderFacts(); show("screen-why"); };
+$("btnLevelsBack").onclick = ()=>show("screen-menu");
+$("btnBoardBack").onclick = ()=>show("screen-menu");
+$("btnAchBack").onclick = ()=>show("screen-menu");
+$("btnWhyBack").onclick = ()=>show("screen-menu");
+$("btnQuit").onclick = ()=>{
+  stopFall(); clearTimeout(feedbackTimer);
+  G = null; resetGameScreen(); show("screen-menu");
+};
+BIN_ORDER.forEach(binId=>{
+  $( "bin-" + binId ).onclick = ()=>sortBin(binId);
+});
+document.addEventListener("keydown", (e)=>{
+  if(!$("screen-game").classList.contains("active") || !G || G.over) return;
+  const map = { "1":"recycle", "2":"compost", "3":"landfill", "4":"ewaste" };
+  if(map[e.key]){ e.preventDefault(); sortBin(map[e.key]); }
+});
+
+/* ---------- test hooks (for headless verification) ---------- */
+window.SORTIT = {
+  state: ()=>({ save: JSON.parse(JSON.stringify(S)), game: G ? { mode:G.mode, level:G.level, idx:G.idx, correct:G.correct, lives:G.lives, levelScore:G.levelScore, over:G.over, resolved:G.resolved, current: G.current ? { name:G.current.name, bin:G.current.bin, tier:G.current.tier } : null, items: G.items.map(i=>i.name) } : null }),
+  startLevel: (n, mode)=>startLevel(n, mode||"campaign"),
+  sort: (binId)=>sortBin(binId),
+  currentBin: ()=> G && G.current ? G.current.bin : null,
+  items: ITEMS,
+  facts: LEVEL_FACTS,
+  bins: BINS,
+};
+
+/* ---------- init ---------- */
+refreshHeader();
+</script>
+</body>
+</html>
